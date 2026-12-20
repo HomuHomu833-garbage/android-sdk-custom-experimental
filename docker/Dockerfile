@@ -4,7 +4,7 @@
 # -e TARGET=... -e TAG=... <image> bash -c 'scripts/fetch-source.sh && ...'
 FROM ubuntu:24.04
 
-ARG ZIG_VERSION=0.18.0-dev.1192+5149e39a7
+ARG ZIG_VERSION=0.18.0-dev.1873+bcde4971f
 ARG LLVM_MINGW_VERSION=20261117
 ARG REPO_OWNER=HomuHomu833
 ARG MACOS_SDK_VERSION=26.1
