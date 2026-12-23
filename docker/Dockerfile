@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # (zlib1g-dev too): osxcross; file/unzip/xz/p7zip: make-sdk.sh; JRE: sdkmanager.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates aria2 xz-utils unzip zip p7zip-full git make cmake ninja-build \
-        build-essential clang lld file tree patch openjdk-21-jre-headless \
+        build-essential clang lld clang-20 lld-20 llvm-20 file tree patch openjdk-21-jre-headless \
         bison flex m4 python3 \
         autoconf automake libtool autoconf-archive pkg-config \
         zlib1g-dev libssl-dev libxml2-dev liblzma-dev libbz2-dev uuid-dev cpio bzip2 \
@@ -81,6 +81,9 @@ RUN arch="$(uname -m)"; \
     esac
 # Not on PATH: build.sh calls it by absolute path, so its windows clang doesn't
 # shadow the host clang used for the native aprotoc.
+
+# The open source SDK's libc++ needs clang 19 or newer; 24.04 defaults to 18.
+ENV PATH="/usr/lib/llvm-20/bin:${PATH}"
 
 # osxcross: macOS cross toolchain (cctools-port + clang wrappers) with the macOS
 # SDK baked into /opt/osxcross/SDK; zig segfaults building Darwin binaries.
