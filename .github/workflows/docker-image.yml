@@ -11,10 +11,35 @@ permissions:
   packages: write
 
 jobs:
+  # The real macOS SDK only exists inside Xcode, so package it on a macOS runner
+  # and hand it to the image build.
+  macos-sdk:
+    runs-on: xcode-27
+    steps:
+      - name: Package the macOS SDK
+        run: |
+          git clone --depth 1 https://github.com/tpoechtrager/osxcross
+          cd osxcross
+          XCODEDIR=/Applications/Xcode_27.2.app ./tools/gen_sdk_package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-sdk
+          path: osxcross/MacOSX*.sdk.tar.xz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
   image:
+    needs: macos-sdk
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-sdk
+          path: docker/sdk
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.1.0

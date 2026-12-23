@@ -7,8 +7,7 @@ FROM ubuntu:24.04
 ARG ZIG_VERSION=0.18.0-dev.1936+475c4cee8
 ARG LLVM_MINGW_VERSION=20261215
 ARG REPO_OWNER=HomuHomu833
-ARG MACOS_SDK_VERSION=26.5
-ARG MACOS_OPENSDK_TAG=c5f472a
+ARG MACOS_SDK_VERSION=26.1
 
 ENV DEBIAN_FRONTEND=noninteractive
 # python3: builder and genrules; clang/lld: the host aprotoc and cargo;
@@ -88,11 +87,18 @@ ENV PATH="/usr/lib/llvm-20/bin:${PATH}"
 # osxcross: macOS cross toolchain (cctools-port + clang wrappers) with the macOS
 # SDK baked into /opt/osxcross/SDK; zig segfaults building Darwin binaries.
 ARG OSXCROSS_REF=master
-RUN git clone https://github.com/tpoechtrager/osxcross /tmp/osxcross \
+# CI drops the SDK from Xcode into sdk/ (see docker-image.yml); a plain
+# `docker build` downloads the packaged one instead.
+RUN --mount=type=bind,source=sdk,target=/tmp/sdk \
+    git clone https://github.com/tpoechtrager/osxcross /tmp/osxcross \
     && git -C /tmp/osxcross checkout "$OSXCROSS_REF" \
-    && fetch \
-        --dir=/tmp/osxcross/tarballs -o "MacOSX${MACOS_SDK_VERSION}.sdk.tar.xz" \
-        "https://github.com/tpoechtrager/osxcross-open-sdk/releases/download/${MACOS_OPENSDK_TAG}/MacOSX${MACOS_SDK_VERSION}-open-sdk-${MACOS_OPENSDK_TAG}.tar.xz" \
+    && mkdir -p /tmp/osxcross/tarballs \
+    && if ls /tmp/sdk/MacOSX*.sdk.tar.xz >/dev/null 2>&1; then \
+           cp /tmp/sdk/MacOSX*.sdk.tar.xz /tmp/osxcross/tarballs/; \
+       else \
+           fetch --dir=/tmp/osxcross/tarballs -o "MacOSX${MACOS_SDK_VERSION}.sdk.tar.xz" \
+               "https://github.com/joseluisq/macosx-sdks/releases/download/${MACOS_SDK_VERSION}/MacOSX${MACOS_SDK_VERSION}.sdk.tar.xz"; \
+       fi \
     && cd /tmp/osxcross \
     && UNATTENDED=1 ENABLE_ARCHS="x86_64 x86_64h arm64 arm64e" OSX_VERSION_MIN=11.0 \
        TARGET_DIR=/opt/osxcross ./build.sh \
