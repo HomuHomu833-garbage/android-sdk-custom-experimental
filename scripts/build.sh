@@ -307,6 +307,11 @@ esac
 case "$PLATFORM" in
   linux|bsd) CROSS_CFLAGS="$CROSS_CFLAGS -fno-sanitize=undefined" ;;
 esac
+# mipsf32 defaults to MIPS I, where LLVM cannot select an f64 load; MIPS II can.
+CPU_FLAG=""
+case "$PLATFORM-$TARGET" in linux-mipsf32*|bsd-mipsf32*)
+  CPU_FLAG=-mcpu=mips2; CROSS_CFLAGS="$CROSS_CFLAGS $CPU_FLAG"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS $CPU_FLAG" ;;
+esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
@@ -322,7 +327,7 @@ case "$PLATFORM-${TARGET%%-*}" in
         "$BUILD_DIR/mimalloc.tar.gz" "$BUILD_DIR"
     fi
     log "Building mimalloc"
-    "$CROSS_CC" -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -fno-sanitize=undefined -ftls-model=local-exec \
+    "$CROSS_CC" $CPU_FLAG -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -fno-sanitize=undefined -ftls-model=local-exec \
       -I"$MI_SRC/include" -c "$MI_SRC/src/static.c" -o "$BUILD_DIR/mimalloc.o"
     EXE_LDFLAGS_EXTRA="$EXE_LDFLAGS_EXTRA $BUILD_DIR/mimalloc.o" ;;
 esac
