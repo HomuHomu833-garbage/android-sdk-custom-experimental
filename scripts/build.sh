@@ -320,6 +320,8 @@ case "$TARGET" in
         perl -0pi -e 's/(const low_to_high: \[limbs_len\]u32 = \@bitCast\()\@as\(I, \@intFromFloat\(a\)\)\);/$1if (signedness == .unsigned and limbs_len == 1)\n                \@as(I, \@truncate(\@as(u64, \@intFromFloat(a))))\n            else\n                \@as(I, \@intFromFloat(a)));/' \
           /opt/zig/lib/compiler_rt/int_from_float.zig ;;
 esac
+# libpng's arm64 NEON sources drop out on big-endian but are still referenced.
+case "$PLATFORM-$TARGET" in linux-aarch64be-*|bsd-aarch64be-*) CROSS_CFLAGS="$CROSS_CFLAGS -DPNG_ARM_NEON_OPT=0" ;; esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
