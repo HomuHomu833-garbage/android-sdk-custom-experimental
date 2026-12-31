@@ -408,9 +408,9 @@ grep -rl 'defined(__x86_64__)\|defined(_M_X64)' src/zstd/lib 2>/dev/null | while
 done
 
 # --- CPUs AOSP never builds for (hexagon, mips, ppc, riscv32, s390x, ...) -----
-# riscv32/powerpc/mips: drop the std::atomic is_always_lock_free static_assert.
+# riscv32/powerpc/mips (every variant): drop the std::atomic is_always_lock_free static_assert.
 case "$TARGET" in
-  riscv32-*|powerpc-*|mips-*|mipsel-*)
+  riscv32-*|powerpc-*|mips*)
     sed -i 's/^\([[:space:]]*\)static_assert(std::atomic<.*>::is_always_lock_free);/\1\/\/ &/' src/art/libartbase/base/metrics/metrics.h
     ;;
 esac

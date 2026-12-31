@@ -322,6 +322,8 @@ case "$TARGET" in
 esac
 # libpng's arm64 NEON sources drop out on big-endian but are still referenced.
 case "$PLATFORM-$TARGET" in linux-aarch64be-*|bsd-aarch64be-*) CROSS_CFLAGS="$CROSS_CFLAGS -DPNG_ARM_NEON_OPT=0" ;; esac
+# BoringSSL has no big-endian NetBSD AArch64 CPU detection to link its assembly against.
+case "$TARGET" in aarch64be-netbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -DOPENSSL_NO_ASM"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS -DOPENSSL_NO_ASM" ;; esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
