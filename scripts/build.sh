@@ -312,6 +312,14 @@ CPU_FLAG=""
 case "$PLATFORM-$TARGET" in linux-mipsf32*|bsd-mipsf32*)
   CPU_FLAG=-mcpu=mips2; CROSS_CFLAGS="$CROSS_CFLAGS $CPU_FLAG"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS $CPU_FLAG" ;;
 esac
+# zig builds musl and compiler_rt from source; on lp64f LLVM crashes selecting
+# fptoui from double to i32, so go through 64 bits (same patch as cmake-custom).
+case "$TARGET" in
+      loongarch64-*f32)
+        sed -i 's/^\t\t\*z = y;$/\t\t*z = (uint64_t)y;/' /opt/zig/lib/libc/musl/src/stdio/vfprintf.c
+        perl -0pi -e 's/(const low_to_high: \[limbs_len\]u32 = \@bitCast\()\@as\(I, \@intFromFloat\(a\)\)\);/$1if (signedness == .unsigned and limbs_len == 1)\n                \@as(I, \@truncate(\@as(u64, \@intFromFloat(a))))\n            else\n                \@as(I, \@intFromFloat(a)));/' \
+          /opt/zig/lib/compiler_rt/int_from_float.zig ;;
+esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
