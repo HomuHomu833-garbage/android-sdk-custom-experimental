@@ -328,9 +328,9 @@ case "$TARGET" in aarch64be-netbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -DOPENSSL_NO_A
 # calls hit an unencodable instruction; LoongArch lp64f crashes on the strict
 # float-to-unsigned conversion; sparc64 OpenBSD debug info gets dynamic relocations.
 case "$TARGET" in
-  mips*r6*) CROSS_CFLAGS="$CROSS_CFLAGS -mllvm -mips-compact-branches=never -fno-optimize-sibling-calls" ;;
+  mips*r6*) CROSS_CFLAGS="$CROSS_CFLAGS -mllvm -mips-compact-branches=never -fno-optimize-sibling-calls -mllvm -disable-machine-licm -fno-inline-functions" ;;
   loongarch64-*f32) CROSS_CFLAGS="$CROSS_CFLAGS -fno-strict-float-cast-overflow" ;;
-  sparc64-openbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -g0" ;;
+  sparc64-openbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -g0"; CROSS_LDFLAGS="$CROSS_LDFLAGS -Wl,--strip-debug" ;;
 esac
 # r6 musl: optimized complex double selects emit pre-r6 instructions (as in cmake-custom).
 case "$TARGET" in
