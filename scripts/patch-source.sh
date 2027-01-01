@@ -159,6 +159,11 @@ if grep -q '^static pid_t selinux_gettid' "$f"; then
     s/(static pid_t selinux_gettid\(void\)\n\{\n)#if HAVE_GETTID/$1#if defined(_WIN32)\n\treturn (pid_t)GetCurrentThreadId();\n#elif defined(__APPLE__)\n\tuint64_t tid;\n\tpthread_threadid_np(NULL, &tid);\n\treturn (pid_t)tid;\n#elif HAVE_GETTID/' "$f"
 fi
 
+# 37.0.1's Mutex.h asks for priority inheritance, which bionic only has from API 28.
+f=src/core/libutils/include/utils/Mutex.h
+grep -q 'pthread_mutexattr_setprotocol' "$f" 2>/dev/null &&
+  sed -i 's/^\( *\)pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);$/#if !defined(__ANDROID__) || __ANDROID_API__ >= 28\n&\n#endif/' "$f"
+
 log "Applying source fixups${TARGET:+ for $TARGET}"
 
 # --- toolchain / libc++ -----------------------------------------------------

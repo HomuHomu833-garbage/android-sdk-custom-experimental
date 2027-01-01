@@ -48,7 +48,9 @@ def soong_std_versions(tree):
         with open(path, encoding="utf-8") as f:
             src = f.read()
         for k in out:
-            m = re.search(r"\b%s\s*=\s*\"([^\"]+)\"" % k, src)
+            # 37.0.1's soong renamed CppStdVersion to CppDefaultStdVersion.
+            name = "(?:CppStdVersion|CppDefaultStdVersion)" if k == "CppStdVersion" else k
+            m = re.search(r"\b%s\s*=\s*\"([^\"]+)\"" % name, src)
             if m:
                 out[k] = m.group(1)
     return out
