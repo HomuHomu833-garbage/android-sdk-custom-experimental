@@ -6,7 +6,7 @@ on:
       tag:
         description: "AOSP source tag (android-* or platform-tools-*)"
         required: true
-        default: "android-17.0.0_r1"
+        default: "android-17.0.0_r2"
       only:
         description: "Only these targets (JSON array), default all"
         required: false
