@@ -13,6 +13,9 @@
 #include <utility>
 
 #include <libusb.h>
+#if __has_include(<android-base/result.h>)
+#include <android-base/result.h>
+#endif
 
 #include <android-base/logging.h>
 
@@ -28,8 +31,10 @@ template <class R>
 R IoError() {
     if constexpr (std::is_integral_v<R>) {
         return -1;
+#if __has_include(<android-base/result.h>)
     } else {
         return android::base::Error() << "usb transfer failed";
+#endif
     }
 }
 

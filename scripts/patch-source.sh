@@ -46,7 +46,8 @@ fi
 log "Applying patches"
 # adb mDNS: make the Rust adbmdns bridge optional (ADB_NO_RUST_MDNS) so targets
 # without a Rust std fall back to openscreen.
-if [ -d src/adb/client/openscreen ] && [ ! -e src/adb/client/openscreen/.vendored ]; then
+pt=$(sed -n 's/^Pkg\.Revision=\([0-9.]*\).*/\1/p' src/development/sdk/plat_tools_source.prop_template)
+if ! printf '37.0.1\n%s\n' "$pt" | sort -VC; then
   apply patches/misc/adb-mdns-openscreen-fallback.patch
 else
   # 37.0.1 dropped the backend from adb; bring back 37.0.0's copy.
