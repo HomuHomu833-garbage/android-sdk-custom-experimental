@@ -26,3 +26,14 @@ void usb_cleanup() {
 }
 
 #endif  // !__has_include("client/usb_dispatch.cpp")
+
+// 37.0.1 counts every non-Linux host as using its new USB stack and calls this
+// instead of usb_init(); the BSDs keep the libusb backend above.
+#if __has_include("client/adbusb/adb_usb_connection.h")
+#include "client/adbusb/adb_usb_connection.h"
+namespace libadbusbconnection {
+void init() {
+    usb_init();
+}
+}  // namespace libadbusbconnection
+#endif
