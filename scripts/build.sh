@@ -324,6 +324,22 @@ esac
 case "$PLATFORM-$TARGET" in linux-aarch64be-*|bsd-aarch64be-*) CROSS_CFLAGS="$CROSS_CFLAGS -DPNG_ARM_NEON_OPT=0" ;; esac
 # BoringSSL has no big-endian NetBSD AArch64 CPU detection to link its assembly against.
 case "$TARGET" in aarch64be-netbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -DOPENSSL_NO_ASM"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS -DOPENSSL_NO_ASM" ;; esac
+# LLVM bugs in zig's clang: MIPS r6 compact branches run out of range and tail
+# calls hit an unencodable instruction; LoongArch lp64f crashes on the strict
+# float-to-unsigned conversion; sparc64 OpenBSD debug info gets dynamic relocations.
+case "$TARGET" in
+  mips*r6*) CROSS_CFLAGS="$CROSS_CFLAGS -mllvm -mips-compact-branches=never -fno-optimize-sibling-calls" ;;
+  loongarch64-*f32) CROSS_CFLAGS="$CROSS_CFLAGS -fno-strict-float-cast-overflow" ;;
+  sparc64-openbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -g0" ;;
+esac
+# r6 musl: optimized complex double selects emit pre-r6 instructions (as in cmake-custom).
+case "$TARGET" in
+      mips*r6*-*musl*)
+        for f in complex/cacosh complex/cexp complex/csqrt math/j0 math/j1 math/j1f; do
+          f=/opt/zig/lib/libc/musl/src/$f.c
+          grep -q 'pragma clang optimize off' "$f" || sed -i '1i #pragma clang optimize off' "$f"
+        done ;;
+esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
