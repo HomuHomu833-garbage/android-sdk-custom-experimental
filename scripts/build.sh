@@ -340,6 +340,14 @@ case "$TARGET" in
           grep -q 'pragma clang optimize off' "$f" || sed -i '1i #pragma clang optimize off' "$f"
         done ;;
 esac
+# zig's MIPS r6 backend still crashes on scattered files; retry those at -O0.
+case "$TARGET" in mips*r6*)
+  mkdir -p "$BUILD_DIR/.r6"
+  for _c in CROSS_CC CROSS_CXX; do
+    printf '#!/bin/sh\n"%s" "$@" || exec "%s" "$@" -O0\n' "${!_c}" "${!_c}" > "$BUILD_DIR/.r6/$_c"
+    chmod +x "$BUILD_DIR/.r6/$_c"; printf -v "$_c" %s "$BUILD_DIR/.r6/$_c"
+  done ;;
+esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
