@@ -324,6 +324,9 @@ esac
 case "$PLATFORM-$TARGET" in linux-aarch64be-*|bsd-aarch64be-*) CROSS_CFLAGS="$CROSS_CFLAGS -DPNG_ARM_NEON_OPT=0" ;; esac
 # BoringSSL has no big-endian NetBSD AArch64 CPU detection to link its assembly against.
 case "$TARGET" in aarch64be-netbsd-*) CROSS_CFLAGS="$CROSS_CFLAGS -DOPENSSL_NO_ASM"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS -DOPENSSL_NO_ASM" ;; esac
+# BoringSSL from before target.h has no big-endian AArch64 assembly to link on Linux either.
+case "$TARGET" in aarch64be-linux-*) [ -f "$ROOTDIR/src/boringssl/src/include/openssl/target.h" ] ||
+  { CROSS_CFLAGS="$CROSS_CFLAGS -DOPENSSL_NO_ASM"; CROSS_ASMFLAGS="$CROSS_ASMFLAGS -DOPENSSL_NO_ASM"; } ;; esac
 # LLVM bugs in zig's clang: MIPS r6 compact branches run out of range and tail
 # calls hit an unencodable instruction; LoongArch lp64f crashes on the strict
 # float-to-unsigned conversion; sparc64 OpenBSD debug info gets dynamic relocations.
