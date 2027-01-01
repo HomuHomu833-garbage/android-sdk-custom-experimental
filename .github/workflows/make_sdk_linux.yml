@@ -24,17 +24,22 @@ jobs:
       platform: linux
       tag: ${{ inputs.tag }}
       only: ${{ inputs.only }}
+      # Left out, zig cannot build them:
+      #   no LLVM backend: arc-linux-gnu, csky-linux-gnu, csky-linux-gnusf,
+      #                    m68k-linux-gnu, m68k-linux-musl
+      #   lld rejects it:  sparc-linux-gnu
+      #   libunwind ABI:   loongarch32-linux-gnu, loongarch32-linux-gnusf
       targets: >-
         ["aarch64-linux-gnu", "aarch64-linux-musl", "aarch64be-linux-gnu",
-         "aarch64be-linux-musl", "arc-linux-gnu", "arm-linux-gnu",
+         "aarch64be-linux-musl", "arm-linux-gnu",
          "arm-linux-gnusf", "arm-linux-musl", "arm-linux-muslsf",
          "armeb-linux-gnu", "armeb-linux-gnusf", "armeb-linux-musl",
-         "armeb-linux-muslsf", "csky-linux-gnu", "csky-linux-gnusf",
-         "hexagon-linux-musl", "loongarch32-linux-gnu",
-         "loongarch32-linux-gnusf", "loongarch64-linux-gnu",
+         "armeb-linux-muslsf",
+         "hexagon-linux-musl",
+         "loongarch64-linux-gnu",
          "loongarch64-linux-gnusf", "loongarch64-linux-musl",
          "loongarch64-linux-muslf32", "loongarch64-linux-muslsf",
-         "m68k-linux-gnu", "m68k-linux-musl", "mips-linux-gnu",
+         "mips-linux-gnu",
          "mips-linux-gnusf", "mips-linux-musl", "mips-linux-muslsf",
          "mips64-linux-gnu", "mips64-linux-gnun32", "mips64-linux-gnun32sf",
          "mips64-linux-gnusf", "mips64-linux-musl", "mips64-linux-musln32",
@@ -74,7 +79,7 @@ jobs:
          "riscv32-linux-gnusf", "riscv32-linux-musl", "riscv32-linux-muslf32",
          "riscv32-linux-muslsf", "riscv64-linux-gnu", "riscv64-linux-gnusf",
          "riscv64-linux-musl", "riscv64-linux-muslf32", "riscv64-linux-muslsf",
-         "s390x-linux-gnu", "s390x-linux-musl", "sparc-linux-gnu",
+         "s390x-linux-gnu", "s390x-linux-musl",
          "sparc64-linux-gnu", "thumb-linux-musl", "thumb-linux-muslsf",
          "thumbeb-linux-musl", "thumbeb-linux-muslsf", "x86-linux-gnu",
          "x86-linux-musl", "x86_64-linux-gnu", "x86_64-linux-gnux32",
