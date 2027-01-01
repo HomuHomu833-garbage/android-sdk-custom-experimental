@@ -34,6 +34,27 @@ amend {
     }),
 }
 
+// 37.0.1 sources no longer list the openscreen backend (see patch-source.sh).
+amend {
+    name: "libadb_host",
+    srcs: select(soong_config_variable("sdk", "openscreen_vendored"), {
+        true: [
+            "client/openscreen/mdns_service.cpp",
+            "client/openscreen/platform/logging.cpp",
+            "client/openscreen/platform/task_runner.cpp",
+            "client/openscreen/platform/udp_socket.cpp",
+        ],
+        default: [],
+    }),
+    static_libs: select(soong_config_variable("sdk", "openscreen_vendored"), {
+        true: [
+            "libopenscreen-discovery",
+            "libopenscreen-platform-impl",
+        ],
+        default: [],
+    }),
+}
+
 // adb embeds the fastdeploy agent, a Java jar, as a C array. Building it
 // needs the Java toolchain, so the repo carries the generated array.
 genrule {

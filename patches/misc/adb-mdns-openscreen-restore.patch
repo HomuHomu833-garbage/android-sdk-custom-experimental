@@ -1,0 +1,30 @@
+Sources from platform-tools 37.0.1 dropped adb's openscreen mDNS backend. Targets
+without a Rust std still need it; it is restored from patches/sources/openscreen.
+
+--- a/src/adb/client/transport_mdns.cpp	2027-01-01 11:48:42.515492383 +0000
++++ b/src/adb/client/transport_mdns.cpp	2027-01-01 11:48:42.555035445 +0000
+@@ -35,8 +35,12 @@
+ #include "adb_trace.h"
+ #include "adb_utils.h"
+ #include "adb_wifi.h"
++#ifndef ADB_NO_RUST_MDNS
+ #include "client/adbmdns/adbmdns.h"
+ #include "client/adbmdns/adbmdns_bridge.h"
++#else
++#include "client/openscreen/mdns_service.h"
++#endif
+ #include "client/discovered_services.h"
+ #include "client/mdns_utils.h"
+ 
+@@ -130,7 +134,11 @@
+ /////////////////////////////////////////////////////////////////////////////////
+ 
+ void init_mdns_transport_discovery() {
++#ifdef ADB_NO_RUST_MDNS
++    StartOpenScreenDiscovery();
++#else
+     StartAdbMdnsDiscovery();
++#endif
+ }
+ 
+ bool adb_secure_connect_by_service_name(const std::string& instance_name) {

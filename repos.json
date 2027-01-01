@@ -9,6 +9,7 @@
     {"path": "src/mkbootimg", "aosp": "system/tools/mkbootimg"},
     {"path": "src/avb", "aosp": "external/avb"},
     {"path": "src/libbase", "aosp": "system/libbase"},
+    {"path": "src/libprocinfo", "aosp": "system/libprocinfo"},
     {"path": "src/base", "aosp": "frameworks/base", "sparse": ["/**/*.bp", "/libs/androidfw/", "/tools/aapt/", "/tools/aapt2/", "/tools/split-select/", "/cmds/idmap2/"]},
     {"path": "src/native", "aosp": "frameworks/native", "sparse": ["/include/", "/opengl/include/", "/opengl/libs/", "/libs/binder/include/", "/libs/gui/include/", "/libs/ui/include/", "/headers/media_plugin/", "/services/surfaceflinger/layerproto/include/", "/**/*.bp"]},
     {"path": "src/adb", "aosp": "packages/modules/adb"},

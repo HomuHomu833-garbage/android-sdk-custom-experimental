@@ -89,6 +89,10 @@ printf '%s\n' "$PLAN" | while IFS="$(printf '\t')" read -r path name sparse; do
   fi
 done
 
+# 37.0.1 dropped external/openscreen, which the restored adb mDNS backend needs.
+[ -d src/openscreen ] || TAG=android-17.0.0_r1 with_retry src/openscreen \
+  clone_sparse src/openscreen platform/external/openscreen "/* !/third_party/boringssl/** /**/*.bp"
+
 # --- libusb for the BSDs ------------------------------------------------------
 # libusb before 1.0.24 (platform-tools 30.0.5 and earlier) picks its backend by
 # OS macro, has no events_posix.c and an older backend API, none of which the

@@ -46,7 +46,15 @@ fi
 log "Applying patches"
 # adb mDNS: make the Rust adbmdns bridge optional (ADB_NO_RUST_MDNS) so targets
 # without a Rust std fall back to openscreen.
-apply patches/misc/adb-mdns-openscreen-fallback.patch
+if [ -d src/adb/client/openscreen ] && [ ! -e src/adb/client/openscreen/.vendored ]; then
+  apply patches/misc/adb-mdns-openscreen-fallback.patch
+else
+  # 37.0.1 dropped the backend from adb; bring back 37.0.0's copy.
+  mkdir -p src/adb/client/openscreen
+  cp -R patches/sources/openscreen/. src/adb/client/openscreen/
+  touch src/adb/client/openscreen/.vendored
+  apply patches/misc/adb-mdns-openscreen-restore.patch
+fi
 
 # adb mDNS: route target_os=android to the linux netwatch backend so bionic compiles.
 apply patches/misc/adbmdns-netwatch-android.patch
@@ -142,6 +150,14 @@ apply patches/misc/androidfw-combined-iterator-libcxx.patch
 
 # selinux: guard host-inert Linux-isms in libselinux so macOS/mingw compile.
 patch -p1 -N -s -r - --no-backup-if-mismatch -d src/selinux -i "$ROOTDIR/patches/selinux/0001-host-portability-guards.patch"
+
+# 37.0.1's procattr.c wraps gettid() itself, so the patch above misses it:
+# neither mingw nor macOS has the raw syscall it falls back to.
+f=src/selinux/libselinux/src/procattr.c
+if grep -q '^static pid_t selinux_gettid' "$f"; then
+  perl -0pi -e 's/^#include <sys\/syscall\.h>\n/#if defined(_WIN32)\n#include <windows.h>\n#else\n#include <sys\/syscall.h>\n#endif\n/m;
+    s/(static pid_t selinux_gettid\(void\)\n\{\n)#if HAVE_GETTID/$1#if defined(_WIN32)\n\treturn (pid_t)GetCurrentThreadId();\n#elif defined(__APPLE__)\n\tuint64_t tid;\n\tpthread_threadid_np(NULL, &tid);\n\treturn (pid_t)tid;\n#elif HAVE_GETTID/' "$f"
+fi
 
 log "Applying source fixups${TARGET:+ for $TARGET}"
 

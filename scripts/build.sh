@@ -442,6 +442,10 @@ else
   log "adb mDNS: no Rust std for $TARGET -> openscreen fallback"
 fi
 
+if [ -z "$ADBMDNS_RUST_TARGET" ] && [ -e "$ROOTDIR/src/adb/client/openscreen/.vendored" ]; then
+  SOONG_VARS+=(--var sdk:openscreen_vendored=true)
+fi
+
 # --- host protoc: AOSP's own aprotoc from the same protobuf tree -------------
 # Generated code must match the libprotobuf it links against, so build the
 # protoc of these very sources, with the build machine's clang.
