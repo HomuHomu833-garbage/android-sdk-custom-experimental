@@ -35,13 +35,13 @@ nix (unix-only) and windows-sys dependencies of the targets that use them.
      let mut message_buf = MessageBuffer::default();
 --- a/src/adb/client/adbmdns/Cargo.toml
 +++ b/src/adb/client/adbmdns/Cargo.toml
-@@ -14,11 +14,13 @@
+@@ -14,5 +14,4 @@
  zerocopy = { version = "0.8.26", features = ["derive"] }
  libc = "0.2.174"
  anyhow = "1.0.99"
 -nix = { version = "0.29.0", features = ["socket", "uio"] }
  if-addrs = "0.14.0"
- mio = { version = "1.1.0", features = ["net", "os-poll"] }
+@@ -22,3 +21,6 @@
 
 -[dependencies.windows-sys]
 +[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
