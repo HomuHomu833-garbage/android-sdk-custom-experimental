@@ -6,6 +6,8 @@ zlib_neon = [
     "-DADLER32_SIMD_NEON",
     "-DCRC32_ARMV8_CRC32",
     "-DARMV8_OS_LINUX",
+    "-DDEFLATE_SLIDE_HASH_NEON",
+    "-DINFLATE_CHUNK_SIMD_NEON",
 ]
 
 zlib_rvv = [
@@ -14,8 +16,21 @@ zlib_rvv = [
     "-DDEFLATE_SLIDE_HASH_RVV",
 ]
 
+// 37.0.1 builds the chunked SIMD inflate, which needs SIMD that most targets
+// here lack; keep the plain inflate.c that earlier releases used.
 amend {
     name: "libz_defaults",
+    exclude_srcs: select(platform_tools_version_at_least("37.0.1"), {
+        true: [
+            "contrib/optimizations/inffast_chunk.c",
+            "contrib/optimizations/inflate.c",
+        ],
+        default: [],
+    }),
+    srcs: select(platform_tools_version_at_least("37.0.1"), {
+        true: ["inflate.c"],
+        default: [],
+    }),
     target: {
         // zlib in platform-tools 32.0.0 to 36.0.0 (android-16.0.0_r1) sets the
         // CPU-feature probe OS only for android_arm, leaving 32-bit ARM bionic
@@ -53,7 +68,11 @@ amend {
             cflags: ["-DCPU_NO_SIMD"],
         },
         windows_arm64ec: {
-            exclude_cflags: ["-DX86_WINDOWS"],
+            exclude_cflags: zlib_neon + [
+                "-DX86_WINDOWS",
+                "-DDEFLATE_SLIDE_HASH_SSE2",
+                "-DINFLATE_CHUNK_SIMD_SSE2",
+            ],
             cflags: ["-DCPU_NO_SIMD"],
         },
         // Before platform-tools 32.0.0 zlib claims Linux for every arm64 host,

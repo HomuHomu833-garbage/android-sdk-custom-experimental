@@ -162,7 +162,12 @@ fi
 # 37.0.1's Mutex.h asks for priority inheritance, which bionic only has from API 28.
 f=src/core/libutils/include/utils/Mutex.h
 grep -q 'pthread_mutexattr_setprotocol' "$f" 2>/dev/null &&
-  sed -i 's/^\( *\)pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);$/#if !defined(__ANDROID__) || __ANDROID_API__ >= 28\n&\n#endif/' "$f"
+  sed -i 's/^\( *\)pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);$/#if !defined(__BIONIC__) || __ANDROID_API__ >= 28\n&\n#endif/' "$f"
+
+# abseil includes bmi2intrin.h directly, which clang rejects on x86_64h.
+f=src/abseil-cpp/absl/container/internal/raw_hash_set.h
+grep -q '^#include <bmi2intrin.h>' "$f" 2>/dev/null &&
+  sed -i 's/^#include <bmi2intrin.h>/#include <immintrin.h>/' "$f"
 
 log "Applying source fixups${TARGET:+ for $TARGET}"
 

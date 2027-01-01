@@ -9,6 +9,8 @@
 #include <cstring>
 #include <memory>
 #include <thread>
+#include <type_traits>
+#include <utility>
 
 #include <libusb.h>
 
@@ -17,6 +19,19 @@
 namespace {
 
 constexpr int kBulkChunk = 16384;
+
+// fastboot 37.0.1 returns Result<size_t> and void where it returned ssize_t and int.
+using IoResult = decltype(std::declval<Transport&>().Read(nullptr, size_t{}));
+using CtlResult = decltype(std::declval<Transport&>().Close());
+
+template <class R>
+R IoError() {
+    if constexpr (std::is_integral_v<R>) {
+        return -1;
+    } else {
+        return android::base::Error() << "usb transfer failed";
+    }
+}
 
 class LibusbTransport : public UsbTransport {
   public:
@@ -31,10 +46,10 @@ class LibusbTransport : public UsbTransport {
 
     ~LibusbTransport() override { Close(); }
 
-    ssize_t Read(void* data, size_t len) override;
-    ssize_t Write(const void* data, size_t len) override;
-    int Close() override;
-    int Reset() override;
+    IoResult Read(void* data, size_t len) override;
+    IoResult Write(const void* data, size_t len) override;
+    CtlResult Close() override;
+    CtlResult Reset() override;
 
   private:
     libusb_context* ctx_ = nullptr;
@@ -45,8 +60,8 @@ class LibusbTransport : public UsbTransport {
     uint32_t timeout_ms_ = 0;
 };
 
-ssize_t LibusbTransport::Write(const void* data, size_t len) {
-    if (handle_ == nullptr) return -1;
+IoResult LibusbTransport::Write(const void* data, size_t len) {
+    if (handle_ == nullptr) return IoError<IoResult>();
     auto* buf = const_cast<unsigned char*>(static_cast<const unsigned char*>(data));
     size_t count = 0;
     while (count < len) {
@@ -56,15 +71,15 @@ ssize_t LibusbTransport::Write(const void* data, size_t len) {
                                       timeout_ms_);
         if (rc != 0) {
             LOG(ERROR) << "fastboot libusb bulk-out failed: " << libusb_error_name(rc);
-            return -1;
+            return IoError<IoResult>();
         }
         count += static_cast<size_t>(transferred);
     }
-    return static_cast<ssize_t>(count);
+    return count;
 }
 
-ssize_t LibusbTransport::Read(void* data, size_t len) {
-    if (handle_ == nullptr) return -1;
+IoResult LibusbTransport::Read(void* data, size_t len) {
+    if (handle_ == nullptr) return IoError<IoResult>();
     auto* buf = static_cast<unsigned char*>(data);
     // ReadFully() asks for a whole upload at once; take it in chunks, as the
     // Linux backend does (callers loop on short reads).
@@ -73,12 +88,12 @@ ssize_t LibusbTransport::Read(void* data, size_t len) {
     int rc = libusb_bulk_transfer(handle_, ep_in_, buf, chunk, &transferred, timeout_ms_);
     if (rc != 0) {
         LOG(ERROR) << "fastboot libusb bulk-in failed: " << libusb_error_name(rc);
-        return -1;
+        return IoError<IoResult>();
     }
-    return static_cast<ssize_t>(transferred);
+    return static_cast<size_t>(transferred);
 }
 
-int LibusbTransport::Close() {
+CtlResult LibusbTransport::Close() {
     if (handle_ != nullptr) {
         if (interface_ >= 0) libusb_release_interface(handle_, interface_);
         libusb_close(handle_);
@@ -88,12 +103,12 @@ int LibusbTransport::Close() {
         libusb_exit(ctx_);
         ctx_ = nullptr;
     }
-    return 0;
+    return static_cast<CtlResult>(0);
 }
 
-int LibusbTransport::Reset() {
-    if (handle_ == nullptr) return -1;
-    return libusb_reset_device(handle_) == 0 ? 0 : -1;
+CtlResult LibusbTransport::Reset() {
+    if (handle_ == nullptr) return static_cast<CtlResult>(-1);
+    return static_cast<CtlResult>(libusb_reset_device(handle_) == 0 ? 0 : -1);
 }
 
 // Fill a usb_ifc_info for one interface and locate its bulk endpoints.
